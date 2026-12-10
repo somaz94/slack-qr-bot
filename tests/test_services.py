@@ -209,3 +209,15 @@ class TestSendQrToSlack:
             assert False, "Should have raised ValueError"
         except ValueError:
             pass
+
+
+class TestSlackMarkupEscape:
+    @patch("src.services.slack_client")
+    def test_build_number_and_url_are_escaped(self, mock_client):
+        mock_client.conversations_info.return_value = {"channel": {"name": "test"}}
+        mock_client.files_upload_v2.return_value = {"file": {"id": "F1"}}
+        send_qr_to_slack("C0A4WE1RJNR", "https://example.com/a.apk?x=1&y=<!here>", "<!channel> & 1")
+        message = mock_client.files_upload_v2.call_args.kwargs["initial_comment"]
+        assert "#&lt;!channel&gt; &amp; 1" in message
+        assert "https://example.com/a.apk?x=1&amp;y=&lt;!here&gt;" in message
+        assert "<!" not in message

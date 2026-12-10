@@ -1,10 +1,10 @@
 """Channel list retrieval routes"""
 
 import logging
-from flask import Blueprint, jsonify
+from flask import Blueprint
 
 from ..services import get_bot_channels
-from ..utils import success_response, server_error
+from ..utils import respond, success_response, server_error
 
 logger = logging.getLogger(__name__)
 
@@ -73,7 +73,7 @@ def list_channels():
     """
     try:
         channels = get_bot_channels()
-        return jsonify(*success_response(
+        return respond(success_response(
             "Channels retrieved successfully",
             data={
                 "channels": channels,
@@ -82,4 +82,4 @@ def list_channels():
         ))
     except Exception as e:
         logger.error(f"Error fetching channels: {str(e)}")
-        return jsonify(*server_error("Failed to fetch channels"))
+        return respond(server_error("Failed to fetch channels"))

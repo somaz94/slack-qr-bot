@@ -116,11 +116,11 @@ src/                        # Flask application source
 ├── decorators.py           # API key authentication decorator
 ├── services.py             # Core QR/Slack integration logic
 ├── utils.py                # Response utilities
+├── validation.py           # Request validation (URL, qr_options, render size)
 └── routes/                 # Flask blueprints
-    ├── health.py           # GET /health
+    ├── health.py           # GET /healthz, GET /health
     ├── qr.py               # POST /generate-qr (+ broadcast, custom)
-    ├── channels.py         # GET /channels
-    └── slack_events.py     # POST /slack/events
+    └── channels.py         # GET /channels
 tests/                      # Pytest test suite
 deploy/                     # K8s manifests + Helmfile (see deploy/README.md)
 helm/                       # Helm chart (6 templates + 2 examples)

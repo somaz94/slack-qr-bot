@@ -6,9 +6,24 @@
 
 <br/>
 
+### GET /healthz
+
+Liveness and readiness probe. Answers for the process only and never calls Slack, so a Slack outage does not restart a healthy pod. The Helm chart and the manifests probe this path.
+
+```json
+{
+  "code": 200,
+  "message": "Service is alive",
+  "data": { "status": "alive" },
+  "payLoad": {}
+}
+```
+
+<br/>
+
 ### GET /health
 
-Check service health and Slack connection status.
+Diagnostic view of service health and the Slack connection. It calls Slack on every request, so do not use it as a probe.
 
 #### Response (Healthy)
 
@@ -55,6 +70,15 @@ Check service health and Slack connection status.
 
 ## QR Code Generation
 
+Every endpoint below answers with the HTTP status that matches the body's `code`, so a caller can rely on the status alone.
+
+A request is rejected with `400` before anything is rendered or sent when:
+
+- the body is not a JSON object, or a required field is missing
+- `apk_url` is not a non-empty `http://` or `https://` URL of at most 2048 bytes
+- `qr_options.box_size` is not an integer from 1 to 100, `qr_options.border` is not an integer from 0 to 32, or a colour is not one Pillow recognizes
+- the whole image, `(modules + 2 x border) x box_size` pixels, would be wider than `QR_MAX_SIDE_PX` (see [configuration.md](configuration.md))
+
 <br/>
 
 ### POST /generate-qr
@@ -82,7 +106,7 @@ Generate a QR code from an APK URL and send it to a Slack channel.
 
 | Field | Required | Description |
 |-------|----------|-------------|
-| `apk_url` | Yes | APK download URL |
+| `apk_url` | Yes | APK download URL (`http://` or `https://`, at most 2048 bytes) |
 | `channel` | Yes | Slack channel name (`#channel`) or ID (`C0A4WE1RJNR`) |
 | `build_number` | No | Build number (displays `latest` if not provided) |
 
@@ -102,7 +126,7 @@ Generate a QR code from an APK URL and send it to a Slack channel.
 | Status Code | Description |
 |-------------|-------------|
 | 200 | QR code sent successfully |
-| 400 | Missing required parameters |
+| 400 | Missing or invalid parameters (see the rules above) |
 | 401 | API key required |
 | 403 | Invalid API key |
 | 500 | Slack API error |
@@ -171,8 +195,8 @@ Generate a customizable QR code with color and size options.
 
 | Field | Required | Description |
 |-------|----------|-------------|
-| `qr_options.box_size` | No | QR code box size (default: 10) |
-| `qr_options.border` | No | QR code border size (default: 4) |
+| `qr_options.box_size` | No | QR code box size, 1-100 (default: 10) |
+| `qr_options.border` | No | QR code border size, 0-32 (default: 4) |
 | `qr_options.fill_color` | No | QR code color (default: black) |
 | `qr_options.back_color` | No | Background color (default: white) |
 
@@ -230,30 +254,6 @@ Retrieve list of channels the bot belongs to.
   "payLoad": {}
 }
 ```
-
-<br/>
-
-## Slack Events
-
-<br/>
-
-### POST /slack/events
-
-Handles Slack Events API callbacks. Responds to URL verification challenges and processes `apk_build` message events automatically.
-
-#### URL Verification
-
-```json
-// Request
-{ "challenge": "test-token" }
-
-// Response
-{ "challenge": "test-token" }
-```
-
-#### Message Event
-
-When a message containing `apk_build` and `URL:` is detected, a QR code is automatically generated and sent to the channel.
 
 <br/>
 

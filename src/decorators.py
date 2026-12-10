@@ -1,14 +1,24 @@
 """Flask decorators"""
 
+import hmac
 import logging
 from functools import wraps
-from flask import request, jsonify
+from flask import request
 from flask_limiter.util import get_remote_address
 
 from .config import API_KEY
-from .utils import unauthorized, forbidden
+from .utils import respond, unauthorized, forbidden
 
 logger = logging.getLogger(__name__)
+
+
+def _key_bytes(value):
+    """Encode an API key for a constant-time compare without ever raising.
+
+    werkzeug decodes headers as latin-1, so a header can carry code points a
+    strict utf-8 encode refuses; `surrogateescape` keeps that a 403, not a 500.
+    """
+    return value.encode('utf-8', 'surrogateescape')
 
 
 def require_api_key(f):
@@ -32,14 +42,15 @@ def require_api_key(f):
                 "remote_addr": get_remote_address(),
                 "endpoint": request.endpoint
             })
-            return jsonify(*unauthorized("API key required"))
+            return respond(unauthorized("API key required"))
 
-        if provided_key != API_KEY:
+        # compare_digest raises TypeError on non-ASCII str, so compare bytes.
+        if not hmac.compare_digest(_key_bytes(provided_key), _key_bytes(API_KEY)):
             logger.warning("API call with invalid API key", extra={
                 "remote_addr": get_remote_address(),
                 "endpoint": request.endpoint
             })
-            return jsonify(*forbidden("Invalid API key"))
+            return respond(forbidden("Invalid API key"))
 
         return f(*args, **kwargs)
     return decorated_function

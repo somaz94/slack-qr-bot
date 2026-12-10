@@ -1,11 +1,12 @@
 """QR code generation and transmission routes"""
 
 import logging
-from flask import Blueprint, request, jsonify
+from flask import Blueprint, request
 
 from ..decorators import require_api_key
 from ..services import send_qr_to_slack, get_bot_channels
-from ..utils import bad_request, server_error, success_response
+from ..utils import bad_request, respond, server_error, success_response
+from ..validation import missing_fields, validate_qr_request
 
 logger = logging.getLogger(__name__)
 
@@ -35,7 +36,7 @@ def generate_qr_webhook():
           properties:
             apk_url:
               type: string
-              description: APK download URL
+              description: APK download URL (http:// or https://, at most 2048 bytes)
               example: "https://example.com/test-app.apk"
             channel:
               type: string
@@ -108,27 +109,30 @@ def generate_qr_webhook():
               example: "The request to the Slack API failed."
     """
     try:
-        data = request.json
+        data = request.get_json(silent=True)
 
         # Check required parameters
-        if not data or 'apk_url' not in data or 'channel' not in data:
-            return jsonify(*bad_request("Missing required parameters: apk_url, channel"))
+        if missing_fields(data, 'apk_url', 'channel'):
+            return respond(bad_request("Missing required parameters: apk_url, channel"))
 
         apk_url = data['apk_url']
         channel = data['channel']
         build_number = data.get('build_number')
+        invalid = validate_qr_request(apk_url)
+        if invalid:
+            return respond(bad_request(invalid))
 
         # Generate and send QR code
         result = send_qr_to_slack(channel, apk_url, build_number)
 
-        return jsonify(*success_response(
+        return respond(success_response(
             "QR code sent to Slack",
             data={"file_id": result['file']['id']}
         ))
 
     except Exception as e:
         logger.error(f"Error in webhook: {str(e)}")
-        return jsonify(*server_error(str(e)))
+        return respond(server_error(str(e)))
 
 
 @qr_bp.route('/generate-qr/broadcast', methods=['POST'])
@@ -154,7 +158,7 @@ def broadcast_qr():
           properties:
             apk_url:
               type: string
-              description: APK download URL
+              description: APK download URL (http:// or https://, at most 2048 bytes)
               example: "https://example.com/test-app.apk"
             channels:
               type: array
@@ -268,17 +272,20 @@ def broadcast_qr():
               type: object
     """
     try:
-        data = request.json
+        data = request.get_json(silent=True)
 
-        if not data or 'apk_url' not in data or 'channels' not in data:
-            return jsonify(*bad_request("Missing required parameters: apk_url, channels"))
+        if missing_fields(data, 'apk_url', 'channels'):
+            return respond(bad_request("Missing required parameters: apk_url, channels"))
 
         apk_url = data['apk_url']
         channels = data['channels']
         build_number = data.get('build_number')
 
         if not isinstance(channels, list) or len(channels) == 0:
-            return jsonify(*bad_request("channels must be a non-empty array"))
+            return respond(bad_request("channels must be a non-empty array"))
+        invalid = validate_qr_request(apk_url)
+        if invalid:
+            return respond(bad_request(invalid))
 
         results = []
         success_count = 0
@@ -301,7 +308,7 @@ def broadcast_qr():
                 })
                 failed_count += 1
 
-        return jsonify(*success_response(
+        return respond(success_response(
             f"Sent to {success_count}/{len(channels)} channels",
             data={
                 "success_count": success_count,
@@ -312,7 +319,7 @@ def broadcast_qr():
 
     except Exception as e:
         logger.error(f"Error in broadcast: {str(e)}")
-        return jsonify(*server_error(str(e)))
+        return respond(server_error(str(e)))
 
 
 @qr_bp.route('/generate-qr/custom', methods=['POST'])
@@ -338,7 +345,7 @@ def generate_custom_qr():
           properties:
             apk_url:
               type: string
-              description: APK download URL
+              description: APK download URL (http:// or https://, at most 2048 bytes)
               example: "https://example.com/test-app.apk"
             channel:
               type: string
@@ -354,11 +361,11 @@ def generate_custom_qr():
               properties:
                 box_size:
                   type: integer
-                  description: QR code box size
+                  description: "QR code box size (1-100); image side must fit QR_MAX_SIDE_PX (default 3000 px)"
                   example: 15
                 border:
                   type: integer
-                  description: QR code border size
+                  description: "QR code border size (0-32); image side must fit QR_MAX_SIDE_PX (default 3000 px)"
                   example: 4
                 fill_color:
                   type: string
@@ -450,27 +457,30 @@ def generate_custom_qr():
               type: object
     """
     try:
-        data = request.json
+        data = request.get_json(silent=True)
 
-        if not data or 'apk_url' not in data or 'channel' not in data:
-            return jsonify(*bad_request("Missing required parameters: apk_url, channel"))
+        if missing_fields(data, 'apk_url', 'channel'):
+            return respond(bad_request("Missing required parameters: apk_url, channel"))
 
         apk_url = data['apk_url']
         channel = data['channel']
         build_number = data.get('build_number')
         qr_options = data.get('qr_options')
+        invalid = validate_qr_request(apk_url, qr_options)
+        if invalid:
+            return respond(bad_request(invalid))
 
         # Generate and send QR code
         response = send_qr_to_slack(channel, apk_url, build_number, qr_options)
 
-        return jsonify(*success_response(
+        return respond(success_response(
             "Custom QR code sent to Slack",
             data={"file_id": response['file']['id']}
         ))
 
     except Exception as e:
         logger.error(f"Error in custom QR: {str(e)}")
-        return jsonify(*server_error(str(e)))
+        return respond(server_error(str(e)))
 
 
 @qr_bp.route('/generate-qr/broadcast-all', methods=['POST'])
@@ -495,7 +505,7 @@ def broadcast_all_channels():
           properties:
             apk_url:
               type: string
-              description: APK download URL
+              description: APK download URL (http:// or https://, at most 2048 bytes)
               example: "https://example.com/test-app.apk"
             build_number:
               type: string
@@ -507,9 +517,11 @@ def broadcast_all_channels():
               properties:
                 box_size:
                   type: integer
+                  description: "QR code box size (1-100); image side must fit QR_MAX_SIDE_PX (default 3000 px)"
                   example: 15
                 border:
                   type: integer
+                  description: "QR code border size (0-32); image side must fit QR_MAX_SIDE_PX (default 3000 px)"
                   example: 4
                 fill_color:
                   type: string
@@ -620,24 +632,27 @@ def broadcast_all_channels():
               type: object
     """
     try:
-        data = request.json
+        data = request.get_json(silent=True)
 
-        if not data or 'apk_url' not in data:
-            return jsonify(*bad_request("Missing required parameter: apk_url"))
+        if missing_fields(data, 'apk_url'):
+            return respond(bad_request("Missing required parameter: apk_url"))
 
         apk_url = data['apk_url']
         build_number = data.get('build_number')
         qr_options = data.get('qr_options')
+        invalid = validate_qr_request(apk_url, qr_options)
+        if invalid:
+            return respond(bad_request(invalid))
 
         # Query all channels the bot belongs to
         try:
             all_channels = get_bot_channels()
         except Exception as e:
             logger.error(f"Failed to get channels: {str(e)}")
-            return jsonify(*server_error(f"Failed to retrieve channels: {str(e)}"))
+            return respond(server_error(f"Failed to retrieve channels: {str(e)}"))
 
         if not all_channels:
-            return jsonify(*bad_request("Bot is not a member of any channels"))
+            return respond(bad_request("Bot is not a member of any channels"))
 
         # Send to all channels
         results = []
@@ -666,7 +681,7 @@ def broadcast_all_channels():
                 })
                 failed_count += 1
 
-        return jsonify(*success_response(
+        return respond(success_response(
             f"Sent to {success_count}/{len(all_channels)} channels",
             data={
                 "total_channels": len(all_channels),
@@ -678,7 +693,7 @@ def broadcast_all_channels():
 
     except Exception as e:
         logger.error(f"Error in broadcast-all: {str(e)}")
-        return jsonify(*server_error(str(e)))
+        return respond(server_error(str(e)))
 
 
 # Apply rate limiting after blueprint registration

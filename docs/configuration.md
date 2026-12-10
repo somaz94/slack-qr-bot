@@ -10,6 +10,7 @@
 | `API_KEY` | No | _(none)_ | API authentication key for external callers |
 | `RATE_LIMIT_ENABLED` | No | `true` | Enable/disable rate limiting |
 | `PORT` | No | `8080` | Server port |
+| `QR_MAX_SIDE_PX` | No | `3000` | Widest QR image side, in pixels, a request may render. A render holds about side² x 4 bytes, so raise it only together with the memory limit. A value that is not a positive integer stops the service at startup |
 
 <br/>
 
@@ -70,7 +71,8 @@ Prevents excessive requests to ensure service stability.
 | `POST /generate-qr/custom` | 20 req/min | Custom QR generation |
 | `POST /generate-qr/broadcast` | 10 req/min | Multi-channel broadcast |
 | `POST /generate-qr/broadcast-all` | 5 req/min | Broadcast to all channels |
-| `GET /health` | No limit | Health check |
+| `GET /healthz` | No limit | Liveness and readiness probe |
+| `GET /health` | 10 req/min | Health check |
 | `GET /channels` | 10 req/min | List channels |
 
 When rate limit is exceeded, a `429 Too Many Requests` response is returned:

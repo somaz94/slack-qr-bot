@@ -47,7 +47,7 @@ kubectl apply -f deploy/deployment.yaml -n slack-bots
 ```
 
 This creates:
-- **Deployment** — 1 replica, `somaz940/slack-qr-bot:v0.2.0`, non-root user (UID 1000), health checks at `/health`
+- **Deployment** — 1 replica, `somaz940/slack-qr-bot:v0.2.0`, non-root user (UID 1000), liveness and readiness probes at `/healthz`
 - **Service** — ClusterIP on port 80 → 8080
 - **Ingress** — NGINX ingress class (update the host to your domain)
 

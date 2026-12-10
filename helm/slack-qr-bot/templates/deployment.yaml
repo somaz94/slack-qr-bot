@@ -54,6 +54,8 @@ spec:
               value: {{ .Values.config.rateLimitEnabled | quote }}
             - name: PORT
               value: {{ .Values.config.port | quote }}
+            - name: QR_MAX_SIDE_PX
+              value: {{ .Values.config.qrMaxSidePx | quote }}
             {{- with .Values.extraEnv }}
             {{- toYaml . | nindent 12 }}
             {{- end }}

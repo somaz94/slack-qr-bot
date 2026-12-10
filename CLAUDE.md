@@ -35,10 +35,9 @@ slack-qr-bot/
 │   ├── services.py         # QR generation and Slack delivery service
 │   ├── utils.py            # Utility functions (response formatting, etc.)
 │   └── routes/             # API route modules
-│       ├── health.py       # Health check endpoint
+│       ├── health.py       # Liveness probe and health check endpoints
 │       ├── qr.py           # QR code generation/delivery API
-│       ├── channels.py     # Slack channel list API
-│       └── slack_events.py # Slack event handler
+│       └── channels.py     # Slack channel list API
 ├── k8s/                    # Kubernetes deployment manifests
 │   ├── deployment.yaml     # App deployment
 │   ├── api-key-secret.yaml # API key secret
@@ -248,10 +247,9 @@ kubectl apply -f k8s/deployment.yaml
 - `success_response()`, `bad_request()`, `unauthorized()`, etc.
 
 ### `src/routes/`
-- `health.py`: `/health` health check
+- `health.py`: `/healthz` liveness probe (never calls Slack), `/health` health check
 - `qr.py`: `/generate-qr`, `/broadcast-qr` QR generation API
 - `channels.py`: `/channels` channel list API
-- `slack_events.py`: Slack event webhook handler
 
 ---
 

@@ -10,12 +10,8 @@ class TestRequireApiKey:
             "apk_url": "https://example.com/app.apk",
             "channel": "#test"
         })
-        data = resp.get_json()
-        # jsonify(*unauthorized()) returns [body, 401]
-        if isinstance(data, list):
-            assert data[1] == 401
-        else:
-            assert resp.status_code == 401
+        assert resp.status_code == 401
+        assert resp.get_json()["code"] == 401
 
     @patch("src.decorators.API_KEY", "test-api-key")
     def test_invalid_api_key_returns_403(self, client):
@@ -24,11 +20,8 @@ class TestRequireApiKey:
             "apk_url": "https://example.com/app.apk",
             "channel": "#test"
         })
-        data = resp.get_json()
-        if isinstance(data, list):
-            assert data[1] == 403
-        else:
-            assert resp.status_code == 403
+        assert resp.status_code == 403
+        assert resp.get_json()["code"] == 403
 
     @patch("src.decorators.API_KEY", "test-api-key")
     @patch("src.routes.qr.send_qr_to_slack")
@@ -50,3 +43,19 @@ class TestRequireApiKey:
             "channel": "#test"
         })
         assert resp.status_code == 200
+
+    @patch("src.decorators.API_KEY", "test-api-key")
+    def test_non_ascii_api_key_is_403_not_500(self, client):
+        headers = {"X-API-Key": "caf\u00e9", "Content-Type": "application/json"}
+        resp = client.post("/generate-qr", headers=headers, json={
+            "apk_url": "https://example.com/app.apk",
+            "channel": "#test"
+        })
+        assert resp.status_code == 403
+
+    @patch("src.decorators.hmac.compare_digest", return_value=False)
+    @patch("src.decorators.API_KEY", "test-api-key")
+    def test_key_is_compared_in_constant_time(self, mock_compare, client):
+        resp = client.post("/generate-qr", headers={"X-API-Key": "test-api-key"}, json={})
+        assert resp.status_code == 403
+        mock_compare.assert_called_once_with(b"test-api-key", b"test-api-key")

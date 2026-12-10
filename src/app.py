@@ -8,7 +8,7 @@ from .config import (
     swagger_config, swagger_template, RATE_LIMIT_ENABLED,
     RATE_LIMIT_DEFAULT, setup_logging, validate_env
 )
-from .routes import health_bp, qr_bp, channels_bp, slack_events_bp
+from .routes import health_bp, qr_bp, channels_bp
 
 
 def create_app():
@@ -34,11 +34,13 @@ def create_app():
     app.register_blueprint(health_bp)
     app.register_blueprint(qr_bp)
     app.register_blueprint(channels_bp)
-    app.register_blueprint(slack_events_bp)
 
     # Apply rate limits
     from .routes.qr import apply_rate_limits
     apply_rate_limits(limiter)
+    # Two probes every 10s from one kubelet already exceed the 10/min default; a 429 would restart the pod.
+    from .routes.health import liveness_check
+    limiter.exempt(liveness_check)
 
     return app
 

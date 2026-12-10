@@ -37,6 +37,9 @@ securityContext:
 config:
   port: "8080"
   rateLimitEnabled: "false"
+  # Widest QR side a request may render. A render holds about side² x 4 bytes,
+  # so 3000 fits two gunicorn workers inside the 256Mi limit below; raise them together.
+  qrMaxSidePx: "3000"
 
 # Secrets configuration
 # Reference existing K8s secrets for sensitive values.
@@ -90,13 +93,13 @@ resources:
 probes:
   liveness:
     enabled: true
-    path: /health
+    path: /healthz
     port: http
     initialDelaySeconds: 30
     periodSeconds: 10
   readiness:
     enabled: true
-    path: /health
+    path: /healthz
     port: http
     initialDelaySeconds: 5
     periodSeconds: 5

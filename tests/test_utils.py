@@ -9,6 +9,7 @@ from src.utils import (
     forbidden,
     not_found,
     server_error,
+    respond,
 )
 
 
@@ -71,3 +72,11 @@ class TestErrorResponses:
     def test_server_error(self):
         body, code = server_error()
         assert code == 500
+
+
+class TestRespond:
+    def test_sets_real_http_status(self, app):
+        with app.app_context():
+            resp, status = respond(bad_request("nope"))
+        assert status == 400
+        assert resp.get_json() == {"code": 400, "message": "nope", "data": {}, "payLoad": {}}

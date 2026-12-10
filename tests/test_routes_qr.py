@@ -1,6 +1,8 @@
 """Tests for QR code routes"""
 
 from unittest.mock import patch
+
+import pytest
 from tests.conftest import parse_response
 
 
@@ -194,3 +196,57 @@ class TestBroadcastAll:
         assert code == 200
         assert body["data"]["success_count"] == 1
         assert body["data"]["failed_count"] == 1
+
+
+class TestRequestValidation:
+    ROUTES = [
+        ("/generate-qr", {"channel": "#test"}),
+        ("/generate-qr/custom", {"channel": "#test"}),
+        ("/generate-qr/broadcast", {"channels": ["#test"]}),
+        ("/generate-qr/broadcast-all", {}),
+    ]
+
+    @pytest.mark.parametrize("path", [r[0] for r in ROUTES])
+    @pytest.mark.parametrize("raw", [b"5", b"true", b"[1, 2]", b"null", b"not json"])
+    @patch("src.decorators.API_KEY", "")
+    @patch("src.routes.qr.get_bot_channels")
+    @patch("src.routes.qr.send_qr_to_slack")
+    def test_non_object_body_is_400(self, mock_send, mock_channels, path, raw, client):
+        resp = client.post(path, data=raw, content_type="application/json")
+        body, code = parse_response(resp)
+        assert code == 400
+        assert body["message"].startswith("Missing required parameter")
+        mock_send.assert_not_called()
+
+    @pytest.mark.parametrize("path,extra", ROUTES)
+    @pytest.mark.parametrize("url,expected", [
+        ("javascript:alert(1)", "http:// or https://"),
+        ("https://example.com/" + "a" * 2100, "at most 2048 bytes"),
+    ])
+    @patch("src.decorators.API_KEY", "")
+    @patch("src.routes.qr.get_bot_channels")
+    @patch("src.routes.qr.send_qr_to_slack")
+    def test_bad_url_is_400(self, mock_send, mock_channels, path, extra, url, expected, client):
+        resp = client.post(path, json={"apk_url": url, **extra})
+        body, code = parse_response(resp)
+        assert code == 400
+        assert expected in body["message"]
+        mock_send.assert_not_called()
+        mock_channels.assert_not_called()
+
+    @pytest.mark.parametrize("path,extra", [r for r in ROUTES if "custom" in r[0] or "all" in r[0]])
+    @pytest.mark.parametrize("options,expected", [
+        ({"box_size": 100, "border": 32}, "px wide (max 3000px)"),
+        ({"box_size": 1000}, "box_size must be between 1 and 100"),
+        ({"fill_color": "nope"}, "fill_color is not a recognized color"),
+    ])
+    @patch("src.decorators.API_KEY", "")
+    @patch("src.routes.qr.get_bot_channels")
+    @patch("src.routes.qr.send_qr_to_slack")
+    def test_bad_qr_options_are_400(self, mock_send, mock_channels, path, extra, options, expected, client):
+        resp = client.post(path, json={"apk_url": "https://example.com/app.apk", "qr_options": options, **extra})
+        body, code = parse_response(resp)
+        assert code == 400
+        assert expected in body["message"]
+        mock_send.assert_not_called()
+        mock_channels.assert_not_called()

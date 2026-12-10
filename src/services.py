@@ -3,10 +3,11 @@
 import os
 import io
 import logging
-import qrcode
 from slack_sdk import WebClient
 from slack_sdk.errors import SlackApiError
 from tenacity import retry, stop_after_attempt, wait_exponential, retry_if_exception_type
+
+from .validation import DEFAULT_BORDER, DEFAULT_BOX_SIZE, build_qr
 
 logger = logging.getLogger(__name__)
 
@@ -33,16 +34,9 @@ def check_slack_connection():
         }
 
 
-def generate_qr_code(url, box_size=10, border=4, fill_color="black", back_color="white"):
+def generate_qr_code(url, box_size=DEFAULT_BOX_SIZE, border=DEFAULT_BORDER, fill_color="black", back_color="white"):
     """Convert URL to QR code image (customizable)"""
-    qr = qrcode.QRCode(
-        version=1,
-        error_correction=qrcode.constants.ERROR_CORRECT_L,
-        box_size=box_size,
-        border=border,
-    )
-    qr.add_data(url)
-    qr.make(fit=True)
+    qr = build_qr(url, box_size=box_size, border=border)
 
     img = qr.make_image(fill_color=fill_color, back_color=back_color)
 
@@ -130,6 +124,11 @@ def get_bot_channels():
         raise
 
 
+def _mrkdwn_escape(value):
+    """Escape the three characters Slack reads as markup, so `<!channel>` or a `<url|label>` in a value is shown."""
+    return str(value).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+
+
 @retry(
     stop=stop_after_attempt(3),
     wait=wait_exponential(multiplier=1, min=2, max=10),
@@ -155,8 +154,8 @@ def send_qr_to_slack(channel, apk_url, build_number=None, qr_options=None):
         if qr_options:
             qr_image = generate_qr_code(
                 apk_url,
-                box_size=qr_options.get('box_size', 10),
-                border=qr_options.get('border', 4),
+                box_size=qr_options.get('box_size', DEFAULT_BOX_SIZE),
+                border=qr_options.get('border', DEFAULT_BORDER),
                 fill_color=qr_options.get('fill_color', 'black'),
                 back_color=qr_options.get('back_color', 'white')
             )
@@ -166,8 +165,8 @@ def send_qr_to_slack(channel, apk_url, build_number=None, qr_options=None):
         # Compose message
         message = "📱 *Android APK Build Complete!*\n\n"
         if build_number:
-            message += f"Build Number: #{build_number}\n"
-        message += f"APK URL: {apk_url}\n\n"
+            message += f"Build Number: #{_mrkdwn_escape(build_number)}\n"
+        message += f"APK URL: {_mrkdwn_escape(apk_url)}\n\n"
         message += "👇 Scan QR code to download"
 
         # Upload file to Slack

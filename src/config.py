@@ -34,12 +34,30 @@ def validate_env():
             logging.warning(f"Optional environment variable not set: {var} - {description}")
 
 
+def positive_int_env(name, default):
+    """Read a positive integer setting, refusing to start on a malformed one rather than falling back silently."""
+    raw = os.environ.get(name, "").strip()
+    if not raw:
+        return default
+    if not raw.isdigit() or int(raw) == 0:
+        message = f"{name} must be a positive integer, got {raw!r}"
+        logging.error(message)
+        print(f"\n❌ {message}\n", file=sys.stderr)
+        sys.exit(1)
+    return int(raw)
+
+
 # API key configuration
 API_KEY = os.environ.get("API_KEY", "")
 
 # Rate limiting configuration
 RATE_LIMIT_ENABLED = os.environ.get("RATE_LIMIT_ENABLED", "true").lower() == "true"
 RATE_LIMIT_DEFAULT = "10 per minute"  # Default limit: 10 per minute
+
+# Widest QR side, in pixels, a request may render. A render holds about side² x 4
+# bytes (RGB), so this moves with the pod's memory limit: 3000 (~34 MiB per render)
+# leaves both gunicorn workers room to render at once in 256Mi.
+QR_MAX_SIDE_PX = positive_int_env("QR_MAX_SIDE_PX", 3000)
 
 
 def setup_logging():
@@ -89,7 +107,7 @@ swagger_template = {
             "type": "apiKey",
             "name": "X-API-Key",
             "in": "header",
-            "description": "Enter your API key (e.g., somaz-super-user)"
+            "description": "The value of the API_KEY environment variable"
         }
     },
     "tags": [

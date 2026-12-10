@@ -71,6 +71,7 @@ kubectl create secret generic slack-qr-bot-api-key \
 |-----------|-------------|---------|
 | `config.port` | Server port | `8080` |
 | `config.rateLimitEnabled` | Enable rate limiting | `false` |
+| `config.qrMaxSidePx` | Widest QR image side in pixels; raise together with `resources.limits.memory` | `3000` |
 
 <br/>
 
@@ -141,9 +142,9 @@ kubectl create secret generic slack-qr-bot-api-key \
 | `resources.limits.cpu` | CPU limit | `200m` |
 | `resources.limits.memory` | Memory limit | `256Mi` |
 | `probes.liveness.enabled` | Enable liveness probe | `true` |
-| `probes.liveness.path` | Liveness probe path | `/health` |
+| `probes.liveness.path` | Liveness probe path | `/healthz` |
 | `probes.readiness.enabled` | Enable readiness probe | `true` |
-| `probes.readiness.path` | Readiness probe path | `/health` |
+| `probes.readiness.path` | Readiness probe path | `/healthz` |
 
 <br/>
 

@@ -1,5 +1,7 @@
 """Utility functions"""
 
+from flask import jsonify
+
 
 def create_response(code, message, data=None, payload=None):
     """
@@ -55,3 +57,13 @@ def not_found(message="Not found", data=None):
 def server_error(message="Internal server error", data=None):
     """500 Internal Server Error"""
     return error_response(500, message, data)
+
+
+def respond(result):
+    """Turn a `(body, code)` pair from the helpers above into a Flask response.
+
+    `jsonify(*result)` looks equivalent but serializes the pair as a JSON array
+    and answers HTTP 200, so every error used to reach callers as a success.
+    """
+    body, code = result
+    return jsonify(body), code

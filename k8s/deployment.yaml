@@ -37,6 +37,9 @@ spec:
           value: "false"
         - name: PORT
           value: "8080"
+        # Widest QR side a request may render (~side² x 4 bytes); sized to the 256Mi memory limit, change the two together.
+        - name: QR_MAX_SIDE_PX
+          value: "3000"
         resources:
           requests:
             memory: "128Mi"
@@ -46,13 +49,13 @@ spec:
             cpu: "200m"
         livenessProbe:
           httpGet:
-            path: /health
+            path: /healthz
             port: 8080
           initialDelaySeconds: 30
           periodSeconds: 10
         readinessProbe:
           httpGet:
-            path: /health
+            path: /healthz
             port: 8080
           initialDelaySeconds: 5
           periodSeconds: 5

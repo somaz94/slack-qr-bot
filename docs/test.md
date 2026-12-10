@@ -36,7 +36,7 @@ Test files:
 | `tests/test_routes_health.py` | Health check endpoint |
 | `tests/test_routes_channels.py` | Channel listing endpoint |
 | `tests/test_routes_qr.py` | QR code generation endpoints |
-| `tests/test_routes_slack_events.py` | Slack event handler |
+| `tests/test_validation.py` | Request validation (URL, `qr_options`, render size) |
 | `tests/test_utils.py` | Response utility functions |
 
 <br/>

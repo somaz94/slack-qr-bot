@@ -36,8 +36,12 @@ def no_auth_headers():
 
 
 def parse_response(resp):
-    """Parse jsonify(*tuple) response which returns [body, code] array"""
+    """Return the JSON body and the real HTTP status.
+
+    The body's `code` must match the status; a mismatch is the old
+    `jsonify(*tuple)` bug, which answered every error with HTTP 200.
+    """
     data = resp.get_json()
-    if isinstance(data, list) and len(data) == 2:
-        return data[0], data[1]
+    assert isinstance(data, dict), data
+    assert data.get("code", resp.status_code) == resp.status_code, (data, resp.status_code)
     return data, resp.status_code

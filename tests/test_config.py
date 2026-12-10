@@ -1,6 +1,8 @@
 """Tests for configuration"""
 
 import os
+
+import pytest
 from src.config import setup_logging, swagger_config, swagger_template
 
 
@@ -44,3 +46,27 @@ class TestConfig:
         import src.config
         importlib.reload(src.config)
         assert src.config.RATE_LIMIT_ENABLED is False
+
+
+class TestPositiveIntEnv:
+    def test_default_when_unset(self, monkeypatch):
+        from src.config import positive_int_env
+        monkeypatch.delenv("QR_TEST_INT", raising=False)
+        assert positive_int_env("QR_TEST_INT", 3000) == 3000
+
+    def test_default_when_blank(self, monkeypatch):
+        from src.config import positive_int_env
+        monkeypatch.setenv("QR_TEST_INT", "  ")
+        assert positive_int_env("QR_TEST_INT", 3000) == 3000
+
+    def test_reads_value(self, monkeypatch):
+        from src.config import positive_int_env
+        monkeypatch.setenv("QR_TEST_INT", " 4000 ")
+        assert positive_int_env("QR_TEST_INT", 3000) == 4000
+
+    @pytest.mark.parametrize("raw", ["0", "-1", "3e3", "big", "1.5"])
+    def test_refuses_to_start_on_malformed_value(self, monkeypatch, raw):
+        from src.config import positive_int_env
+        monkeypatch.setenv("QR_TEST_INT", raw)
+        with pytest.raises(SystemExit):
+            positive_int_env("QR_TEST_INT", 3000)
