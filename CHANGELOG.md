@@ -2,7 +2,7 @@
 
 All notable changes to this project will be documented in this file.
 
-## Unreleased (2026-11-18)
+## [v0.4.0](https://github.com/somaz94/slack-qr-bot/compare/v0.3.0...v0.4.0) (2026-12-10)
 
 ### Features
 
@@ -10,6 +10,7 @@ All notable changes to this project will be documented in this file.
 
 ### Bug Fixes
 
+- return real HTTP statuses, bound QR renders and drop the unauthenticated events route ([28ee079](https://github.com/somaz94/slack-qr-bot/commit/28ee079d68dc5c3ae2775c44a003277af2ef79dc))
 - warn when bump-version.sh finds no version to replace ([6df5d72](https://github.com/somaz94/slack-qr-bot/commit/6df5d720bfbc8a22a794b275a6b557dcf0c8cc1a))
 - **ci:** use staged tarball for OCI push (gh-pages branch checkout invalidates ./helm/ path) ([ef1ad65](https://github.com/somaz94/slack-qr-bot/commit/ef1ad651370e1953f5be36533cbe3ba05cf07016))
 
@@ -31,6 +32,9 @@ All notable changes to this project will be documented in this file.
 
 ### Chores
 
+- bump version to v0.4.0 ([df71cde](https://github.com/somaz94/slack-qr-bot/commit/df71cde5b0b1cd0e599a6e7e08c080c3dee55480))
+- **deps:** bump slack-sdk from 3.47.0 to 3.48.0 in the pip-minor group (#36) ([#36](https://github.com/somaz94/slack-qr-bot/pull/36)) ([6095650](https://github.com/somaz94/slack-qr-bot/commit/60956504aca097eafce0caef377e18dd4b58e20c))
+- **deps:** bump the pip-minor group with 2 updates (#35) ([#35](https://github.com/somaz94/slack-qr-bot/pull/35)) ([9038b6d](https://github.com/somaz94/slack-qr-bot/commit/9038b6d68bd8e9a5db995a895512a038ee379fc1))
 - **deps:** bump gunicorn from 26.2.0 to 27.0.0 (#33) ([#33](https://github.com/somaz94/slack-qr-bot/pull/33)) ([ef4533c](https://github.com/somaz94/slack-qr-bot/commit/ef4533cc2708c353faed446e20323d620108e32b))
 - **deps:** bump docker/login-action (#34) ([#34](https://github.com/somaz94/slack-qr-bot/pull/34)) ([f14d2cd](https://github.com/somaz94/slack-qr-bot/commit/f14d2cdf66c7b12a199ce620fb3c943679d64ec7))
 - **deps:** bump python (#32) ([#32](https://github.com/somaz94/slack-qr-bot/pull/32)) ([bf5ef05](https://github.com/somaz94/slack-qr-bot/commit/bf5ef053050f11c1f3c718ad3a3d1f5a5a42de73))
